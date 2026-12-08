@@ -1,49 +1,53 @@
 # Linha de Fundo — Brasileirão Scout
 
-Explorador estático dos elencos da Série A de 2026. Consulta de clubes, jogadores, overalls próprios, potencial e valores iniciais em euros.
+Explorador dos elencos da Série A de 2026, com valores de mercado do Transfermarkt em euros e overalls próprios derivados desses valores.
 
-## Abrir
+**[Abrir o site](https://pentecdw.github.io/linha-de-fundo-brasileirao/)**
 
-Abra `index.html` diretamente no navegador ou sirva a pasta com:
+## Uso
 
-```sh
-python -m http.server 8000
-```
+Abra `index.html` no navegador ou execute `python -m http.server 8000` e acesse `http://localhost:8000`. Site estático sem dependências de execução, backend, build ou chaves de API. As fontes do Google são opcionais, com fallback local.
 
-Acesse `http://localhost:8000`. Não requer dependências, build, chave de API ou backend. Fontes do Google são opcionais; há fontes locais de fallback.
+Busca sem acentos, filtros por clube e posição, ordenação, fichas de jogadores, paginação e download JSON. Layout responsivo e controles por teclado.
 
-## Recursos
+## Correção da base de valores — 08/12/2026
 
-- 20 clubes e 946 jogadores da base inicial.
-- Busca sem distinção de acentos, filtros por clube e posição.
-- Ordenação por overall, potencial, preço, idade ou nome.
-- Ficha com atributos estimados e estatísticas da fonte.
-- Paginação, layout responsivo e navegação por teclado.
-- Download da base JSON e links diretos de clubes via fragmento de URL.
+O modelo inicial de preços por overall foi removido. Agora os valores vêm das tabelas públicas de elencos detalhados do Transfermarkt, preservadas em `assets/market-values.json`, com links e horários de consulta.
 
-## Dados e limites
+- 20 clubes, 946 jogadores na lista original da ESPN.
+- 600 jogadores com correspondência e valor confirmados.
+- 346 sem valor confirmado: preço, overall, potencial e atributos ficam pendentes, sem usar estimativas antigas.
+- Valores publicados dos elencos: Flamengo €211,25 milhões; Coritiba €50,3 milhões.
 
-Snapshot obtido em 08/12/2026 da API pública da ESPN, competição `bra.1`, temporada 2026. Os elencos refletem a resposta do provedor e podem incluir atletas que já saíram durante a temporada. Não constituem uma auditoria de registros da CBF.
+O total exibido para cada clube é o total do seu elenco completo publicado no Transfermarkt, e não a soma parcial dos jogadores associados à lista ESPN. Os elencos das duas fontes podem ter tamanhos diferentes. A cobertura aparece em cada clube. O Transfermarkt arredonda alguns totais de clubes; os valores individuais são preservados sem novo arredondamento.
 
-Os atributos, potenciais e preços são heurísticas de protótipo, não avaliações de EA FC, PES, eFootball ou Transfermarkt. Atributos de perfil por posição não medem diretamente habilidades observadas. Atletas com menos jogos podem ser subestimados. O OVR dos 11 considera os 11 maiores overalls sem montar uma formação válida. Os valores em euros são preços de jogo, sem conversão cambial.
+O cruzamento usa nome, clube e nascimento. Nomes divergentes precisam de confirmação pelo nascimento; fora do clube, exigimos nome e nascimento exatos. Divergências ou ambiguidades ficam pendentes. Cada valor confirmado permite abrir sua página de origem.
 
-Consulte a tela “Ver critérios” e `METODOLOGIA.txt` para detalhes. Acesso público à fonte não comprova licença de uso comercial; os dados e marcas de terceiros mantêm seus direitos. Não se atribui uma licença aberta aos dados da ESPN.
+A data da consulta é diferente da data da avaliação do Transfermarkt. O snapshot não se atualiza automaticamente. Não são preços garantidos de transferência ou salários.
 
-Simulação de partidas, contratos, transferências e saves não estão implementados nesta versão.
+## Overall de mercado v2
 
-## Atualização manual
+`OVR = arredondar(65 + 15 × log10(valor_eur / 1.000.000) + ajuste_etario)`
 
-Execute `python scripts/importar_brasileirao.py`. O importador grava arquivos JSON ao lado do script; revise os resultados e execute `python scripts/preparar_dados.py` para substituir `assets/data.js`. A atualização não é automática. Conferir temporada e composição da liga antes de usar em outro ano.
+Limites: 45–90. O ajuste soma 0,6 por ano acima de 28 (30 para goleiros), até +6, e desconta 0,4 por ano abaixo de 23, até −3. Assim €1 milhão parte de 65 e €10 milhões, de 80, antes do ajuste. Para idade desconhecida, o ajuste é zero.
 
-## Publicação
+Esse modelo aproxima capacidade pelo mercado; preço também reflete contrato, potencial e outros fatores. Não é uma avaliação técnica nem reproduz EA FC/PES/eFootball. Atributos usam perfis por posição centrados no OVR recalculado; ritmo também usa idade. Potencial adiciona 1,1 ponto por ano abaixo de 27, até +10 e teto 94. O OVR dos 11 considera os 11 maiores overalls confirmados sem montar uma formação válida.
 
-Projeto compatível com GitHub Pages: publicar a branch `main`, pasta `/` em Settings → Pages. Todos os caminhos são relativos, compatíveis com subdiretórios de projetos.
+## Reaplicar e verificar
 
-## Verificação
+`python scripts/reavaliar.py` reaplica o snapshot de preços ao elenco atual do site e grava um relatório local de correspondências, ignorado pelo Git. Não acessa a rede nem inventa preços ausentes.
+
+Para renovar somente o elenco ESPN, execute `python scripts/importar_brasileirao.py`, revise seus JSONs e rode `python scripts/preparar_dados.py`; o segundo comando também reaplica os valores e OVRs v2 do snapshot Transfermarkt existente. Atualizar o elenco não renova os valores de mercado; para isso é necessário consultar novamente a fonte e revisar `assets/market-values.json` antes de recalibrar. Não execute o importador v1 isoladamente como base final de preços.
 
 ```sh
 node --check assets/app.js
 python scripts/verificar.py
 ```
 
-O segundo comando valida integridade da base, vínculos de clubes, faixas de notas e arquivos locais referenciados no HTML.
+As verificações validam identidades, ausência de duplicatas, valores exatamente iguais ao snapshot, campos pendentes, faixas do novo modelo, referências locais e a regressão na comparação Flamengo/Coritiba.
+
+## Publicação e escopo
+
+GitHub Pages: branch `main`, pasta `/`. Caminhos relativos compatíveis com subdiretórios de projetos. Simulação, escalações, transferências e saves ainda não estão implementados.
+
+Dados e marcas pertencem aos respectivos titulares. O acesso público às fontes não comprova uma licença de redistribuição comercial; este repositório não atribui licença aberta aos dados de ESPN ou Transfermarkt.

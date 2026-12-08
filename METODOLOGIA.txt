@@ -1,30 +1,23 @@
-BASE DO BRASILEIRAO - PROTOTIPO DE MODO CARREIRA
-Moeda: EUR. Valores inteiros em euros, sem conversao cambial.
+BASE V2 — VALORES TRANSFERMARKT E OVERALL DE MERCADO
 
-Fonte: endpoints publicos ESPN, competicao bra.1, consultados em 08/12/2026.
-Elencos representam a resposta do provedor no momento da consulta. Nao sao uma auditoria dos registros atuais da CBF. A API pode manter atletas da temporada que ja sairam do clube. Conferir antes de iniciar a liga. API publica sem contrato de estabilidade; acesso tecnico nao comprova licenca de redistribuicao comercial.
+Consultas: 08/12/2026, tabelas públicas detalhadas dos 20 clubes no Transfermarkt, em euros. O snapshot assets/market-values.json preserva 682 registros da fonte, links e horários de consulta. Data da consulta não é a data de avaliação do Transfermarkt.
 
-brasileirao_base.json: clubes, jogadores, atributos, valores e estatisticas.
-espn_elencos_originais.json: respostas preservadas para rastreabilidade.
-importar_brasileirao.py: reimportacao com Python 3 sem dependencias.
+A lista original ESPN tem 946 jogadores. Foram confirmados 600 valores; 346 ficam sem preço, overall, potencial ou atributos. Ausência de valor não equivale a zero. Preços do modelo simplificado v1 foram retirados.
 
-ATRIBUTOS V1
-Notas proprias, nao FIFA/PES. Base = 60 + 14 * min(jogos,38)/38.
-Producao = min(1,(gols+0.8*assistencias)/(jogos+8)).
-Atacantes recebem ate 14 pontos por producao; demais jogadores de linha, ate 9.
-Goleiros recebem ajuste suavizado pela proporcao defesas/(defesas+gols sofridos).
-Ritmo, passe, drible, defesa e fisico usam perfis por posicao e idade. Sao aproximacoes para prototipo, pois estes dados nao medem diretamente essas habilidades. Sem aleatoriedade. Poucos jogos implicam baixa confianca; notas precisam de revisao, especialmente atletas lesionados, jovens e contratados recentemente. Estatisticas ausentes assumem zero no calculo.
-Potencial = overall + ganho por idade abaixo de 27, limitado a +12 e teto 88; heuristica, nao observacao de scouting.
+Correspondências usam nome normalizado no mesmo clube, respeitando nascimento quando disponível. Apelidos diferentes exigem nascimento igual e compatibilidade de nome. Fora do clube são exigidos nome e nascimento exatos. Ambiguidades ficam pendentes. Nenhum jogador foi transferido ou removido do elenco ESPN nesta correção.
 
-VALOR DE JOGO
-250000 * 2^((overall-60)/5) * fator de idade, arredondado em 25000 euros; minimo 50000.
-Fatores: ate 21=1.6; ate 24=1.3; ate 28=1; ate 31=0.7; ate 34=0.4; demais=0.2.
-Nao sao valores reais de mercado, salarios ou precos de transferencias.
+TOTAL DO CLUBE
+O total nos cartões é o valor do elenco completo publicado pelo Transfermarkt. A lista ESPN pode incluir outros atletas, por isso não equivale à soma parcial dos valores associados. Totais publicados podem ser arredondados pelo Transfermarkt. A cobertura de valores confirmados aparece em cada clube.
+
+OVERALL V2
+OVR = round(65 + 15*log10(valor_eur/1000000) + ajuste_etario), limitado a 45–90.
+Ajuste etário: +0,6 por ano acima de 28 (30 para goleiros), até +6; -0,4 por ano abaixo de 23, até -3. Com idade desconhecida, ajuste zero. Exemplo: 1 milhão => base 65; 10 milhões => base 80. As notas usam valores individuais, não o valor total do clube.
+Potencial: OVR + max(0,min(10,(27-idade)*1,1)), arredondado, teto 94. Se idade desconhecida, sem ganho.
+Atributos: perfis por posição centrados no novo OVR; ritmo ajustado por idade. Não são habilidades diretamente medidas.
+OVR dos 11: média dos 11 maiores OVRs confirmados, sem validar posições de uma escalação.
+
+LIMITES
+Valor de mercado é um indicador imperfeito de capacidade; inclui fatores como idade, potencial e contrato. OVR e atributos são próprios, não notas oficiais EA/Konami. Valores de mercado não são preços garantidos de venda, salários ou custos de contratação. Os dados são um retrato manual, sem atualização automática.
 
 SAVES
-Esta entrega e uma base inicial, nao um site ou motor de temporadas implementado.
-Ao criar um save, copiar os jogadores e clubes para tabelas do save, preservando base_id. Alteracoes posteriores da fonte nao devem sobrescrever transferencias, atributos ou financas do save.
-Sugestao de identificadores: save_id, season_id, team_id, player_id.
-Salvar separadamente contratos, financas, cartas, escalacoes, partidas e historico.
-Idades devem avancar pelo calendario interno do save, nao pela data do computador.
-Conflitos: jogador listado em mais de um clube recebe team_id=null e roster_conflict=true. Resolver manualmente com source_memberships antes de iniciar; nunca duplicar o atleta no mercado.
+O site ainda é um explorador. Ao implementar saves, copiar a base para cada universo independente e não sobrescrever suas transferências com atualizações da fonte. Guardar data e fonte de cada avaliação.

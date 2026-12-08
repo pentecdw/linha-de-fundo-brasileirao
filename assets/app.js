@@ -6,22 +6,23 @@
   const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const number = new Intl.NumberFormat('pt-BR');
   const fullMoney = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'EUR', maximumFractionDigits:0});
-  const money = value => value >= 1e6 ? `€ ${(value / 1e6).toLocaleString('pt-BR', {maximumFractionDigits:1})} mi` : `€ ${(value / 1e3).toLocaleString('pt-BR', {maximumFractionDigits:0})} mil`;
+  const money = value => value == null ? 'Não confirmado' : value >= 1e9 ? `€ ${(value / 1e9).toLocaleString('pt-BR', {maximumFractionDigits:2})} bi` : value >= 1e6 ? `€ ${(value / 1e6).toLocaleString('pt-BR', {maximumFractionDigits:2})} mi` : `€ ${(value / 1e3).toLocaleString('pt-BR', {maximumFractionDigits:0})} mil`;
   const position = {G:'GOL', D:'DEF', M:'MEI', F:'ATA'};
   const positionLabel = {G:'Goleiro',D:'Defensor',M:'Meio-campista',F:'Atacante'};
   const colors = {'3458':'#e88989','7632':'#dce1d5','9967':'#81b8e5','6086':'#dce1d5','9318':'#8dd2a0','874':'#e3dfd0','3456':'#91c99c','2022':'#8baef0','819':'#ef8e86','3445':'#cda3b0','6273':'#8ac3e7','1936':'#ed9896','9169':'#dcce83','2029':'#99cda3','6079':'#e7b59e','4936':'#9baed9','2674':'#e3e4d7','2026':'#e5a49c','3454':'#e1dfd1','3457':'#e4938f'};
   const initials = {'3458':'CAP','7632':'CAM','9967':'BAH','6086':'BOT','9318':'CHA','874':'COR','3456':'CFC','2022':'CRU','819':'FLA','3445':'FLU','6273':'GRE','1936':'INT','9169':'MIR','2029':'PAL','6079':'RBB','4936':'REM','2674':'SAN','2026':'SAO','3454':'VAS','3457':'VIT'};
   const teams = data.teams.map(t => {
     const squad = data.players.filter(p => p.team_id === t.id);
-    const top = [...squad].sort((a,b) => b.overall - a.overall).slice(0,11);
+    const rated = squad.filter(p=>Number.isFinite(p.overall));
+    const top = [...rated].sort((a,b) => b.overall - a.overall).slice(0,11);
     const ages = squad.filter(p => Number.isFinite(p.age_at_import));
-    return {...t, squad, overall:top.reduce((n,p) => n+p.overall,0)/(top.length||1), value:squad.reduce((n,p)=>n+p.initial_value_eur,0), age:ages.length ? ages.reduce((n,p)=>n+p.age_at_import,0)/ages.length : null};
+    return {...t, squad, ratedCount:rated.length, overall:top.length ? top.reduce((n,p) => n+p.overall,0)/top.length : null, value:t.published_squad_value_eur, knownValue:squad.reduce((n,p)=>n+(p.initial_value_eur||0),0), age:ages.length ? ages.reduce((n,p)=>n+p.age_at_import,0)/ages.length : null};
   });
   const teamMap = new Map(teams.map(t=>[t.id,t]));
   const playerMap = new Map(data.players.map(p=>[p.id,p]));
   const state = {view:'clubes', query:'', team:'', position:'', sort:'overall', page:1};
   const pageSize = 40;
-  const badge = (ovr, label = '') => `<span class="ovr ${ovr>=78?'high':ovr<68?'low':''}"${label?` aria-label="${esc(label)}"`:''}>${Math.round(ovr)}</span>`;
+  const badge = (ovr, label = '') => ovr == null ? '<span class="ovr low" aria-label="Overall pendente">—</span>' : `<span class="ovr ${ovr>=78?'high':ovr<68?'low':''}"${label?` aria-label="${esc(label)}"`:''}>${Math.round(ovr)}</span>`;
   function monogram(team) {
     const id = team.id.split(':')[1];
     return `<span class="club-monogram" style="--club-color:${colors[id]||'#cef783'};--club-bg:${colors[id]||'#cef783'}12" aria-hidden="true">${initials[id]||'BRA'}</span>`;
@@ -29,11 +30,11 @@
   $('metrics').innerHTML = [
     ['Clubes na competição', teams.length, 'Brasileirão Série A'],
     ['Jogadores na base', number.format(data.players.length), 'Elencos da temporada'],
-    ['Maior overall', Math.max(...data.players.map(p=>p.overall)), 'Modelo próprio · escala 1–99'],
-    ['Valor total estimado', money(teams.reduce((n,t)=>n+t.value,0)), 'Economia do jogo · EUR']
+    ['Valores confirmados', number.format(data.valuation_coverage.confirmed), `${data.valuation_coverage.unavailable} pendentes · sem preço inventado`],
+    ['Valor dos clubes · TM', money(teams.reduce((n,t)=>n+(t.value||0),0)), 'Elencos completos no Transfermarkt']
   ].map(([label,value,note])=>`<div class="metric"><div class="metric-label">${label}</div><strong>${value}</strong><small>${note}</small></div>`).join('');
   const snapshot = new Date(data.fetched_at_utc).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
-  $('snapshot-date').textContent = `Base de ${snapshot}`;
+  $('snapshot-date').textContent = `Valores consultados em ${new Date(data.valuation_checked_at_utc).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})}`;
   $('team-filter').innerHTML += [...teams].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
 
   function render() {
@@ -61,24 +62,24 @@
     records.sort((a,b)=>{
       let result;
       if (state.sort==='name') result = a.name.localeCompare(b.name,'pt-BR');
-      else if(state.sort==='value') result = (b.initial_value_eur ?? b.value) - (a.initial_value_eur ?? a.value);
-      else if(state.sort==='potential') result = b.potential-a.potential;
+      else if(state.sort==='value') result = ((isPlayers?b.initial_value_eur:b.value)??-1) - ((isPlayers?a.initial_value_eur:a.value)??-1);
+      else if(state.sort==='potential') result = (b.potential??-1)-(a.potential??-1);
       else if(state.sort==='age') result = (a.age_at_import??999)-(b.age_at_import??999);
-      else result = b.overall-a.overall;
+      else result = (b.overall??-1)-(a.overall??-1);
       return result || a.name.localeCompare(b.name,'pt-BR');
     });
     $('club-detail').hidden = !isPlayers || !state.team;
     if (isPlayers && state.team) {
       const t = teamMap.get(state.team);
-      $('club-detail').innerHTML = `<div class="club-detail">${monogram(t)}<div><h3>${esc(t.name)}</h3><p>${t.squad.length} jogadores · Idade média ${t.age?.toFixed(1).replace('.',',')||'—'} anos</p></div><div class="detail-stat"><strong>${money(t.value)}</strong><small>Valor estimado do elenco</small></div></div>`;
+      $('club-detail').innerHTML = `<div class="club-detail">${monogram(t)}<div><h3>${esc(t.name)}</h3><p>${t.squad.length} jogadores · ${t.ratedCount} valores confirmados · Idade média ${t.age?.toFixed(1).replace('.',',')||'—'} anos</p></div><div class="detail-stat"><strong>${money(t.value)}</strong><small>Elenco completo no Transfermarkt</small><br><a class="text-button" href="${esc(t.market_value_source_url)}" target="_blank" rel="noopener noreferrer">Consultar fonte</a></div></div>`;
     }
     const pages = Math.max(1,Math.ceil(records.length/pageSize));
     state.page = Math.min(state.page,pages);
     const start = (state.page-1)*pageSize;
     $('result-count').textContent = `${number.format(records.length)} ${isPlayers?'jogadores encontrados':'clubes encontrados'}${isPlayers && records.length ? ` · Exibindo ${start+1}–${Math.min(start+pageSize,records.length)}`:''}`;
     if (!records.length) $('results').innerHTML = '<div class="empty"><h3>Nenhum resultado por aqui.</h3><p>Tente outro nome ou remova os filtros para explorar a base.</p><button class="primary" data-reset>Limpar filtros</button></div>';
-    else if (!isPlayers) $('results').innerHTML = `<div class="club-grid">${records.map(t=>`<button class="club-card" data-team="${esc(t.id)}" style="--club-color:${colors[t.id.split(':')[1]]||'#cef783'}" aria-label="Ver elenco de ${esc(t.name)}, OVR dos 11: ${Math.round(t.overall)}"><div class="club-card-top">${monogram(t)}<span class="club-name">${esc(t.name)}<span class="club-subtitle">${t.squad.length} jogadores na base</span></span>${badge(t.overall,'Overall médio dos 11 melhores')}</div><div class="club-stats"><div><span>Valor estimado</span><strong>${money(t.value)}</strong></div><div><span>Idade média</span><strong>${t.age?.toFixed(1).replace('.',',')||'—'} <span style="display:inline">anos</span></strong></div></div><div class="club-bottom"><span>OVR dos 11 · ${Math.round(t.overall)}</span><span>Explorar elenco</span></div></button>`).join('')}</div>`;
-    else $('results').innerHTML = `<div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de jogadores, deslize para ver todas as colunas"><table><caption class="sr-only">Jogadores filtrados. Selecione um nome para abrir a ficha.</caption><thead><tr><th scope="col">JOGADOR / CLUBE</th><th scope="col">POS.</th><th scope="col">IDADE</th><th scope="col">OVR</th><th scope="col">POT.</th><th scope="col">VALOR ESTIMADO</th><th scope="col">AMOSTRA</th></tr></thead><tbody>${records.slice(start,start+pageSize).map(p=>`<tr><td><button class="player-name" data-player="${esc(p.id)}">${esc(p.name)}</button><span class="player-club">${esc(teamMap.get(p.team_id)?.name||'Clube a revisar')}</span></td><td><span class="position ${esc(p.position)}">${position[p.position]||esc(p.position)}</span></td><td>${p.age_at_import??'—'}</td><td>${badge(p.overall)}</td><td><span class="potential">${p.potential}</span></td><td class="money" title="${esc(fullMoney.format(p.initial_value_eur))}">${money(p.initial_value_eur)}</td><td><span class="confidence ${p.rating_confidence==='low'?'low':''}">${p.stats.appearances??0} jogos${p.rating_confidence==='low'?' · baixa':''}</span></td></tr>`).join('')}</tbody></table></div>`;
+    else if (!isPlayers) $('results').innerHTML = `<div class="club-grid">${records.map(t=>`<button class="club-card" data-team="${esc(t.id)}" style="--club-color:${colors[t.id.split(':')[1]]||'#cef783'}" aria-label="Ver elenco de ${esc(t.name)}, OVR dos 11: ${Math.round(t.overall)}"><div class="club-card-top">${monogram(t)}<span class="club-name">${esc(t.name)}<span class="club-subtitle">${t.ratedCount}/${t.squad.length} valores confirmados</span></span>${badge(t.overall,'Overall médio dos 11 melhores')}</div><div class="club-stats"><div><span>Elenco no Transfermarkt</span><strong>${money(t.value)}</strong></div><div><span>Idade média</span><strong>${t.age?.toFixed(1).replace('.',',')||'—'} <span style="display:inline">anos</span></strong></div></div><div class="club-bottom"><span>OVR dos 11 · ${Math.round(t.overall)}</span><span>Explorar elenco</span></div></button>`).join('')}</div>`;
+    else $('results').innerHTML = `<div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de jogadores, deslize para ver todas as colunas"><table><caption class="sr-only">Jogadores filtrados. Selecione um nome para abrir a ficha.</caption><thead><tr><th scope="col">JOGADOR / CLUBE</th><th scope="col">POS.</th><th scope="col">IDADE</th><th scope="col">OVR</th><th scope="col">POT.</th><th scope="col">VALOR DE MERCADO</th><th scope="col">FONTE</th></tr></thead><tbody>${records.slice(start,start+pageSize).map(p=>`<tr><td><button class="player-name" data-player="${esc(p.id)}">${esc(p.name)}</button><span class="player-club">${esc(teamMap.get(p.team_id)?.name||'Clube a revisar')}</span></td><td><span class="position ${esc(p.position)}">${position[p.position]||esc(p.position)}</span></td><td>${p.age_at_import??'—'}</td><td>${badge(p.overall)}</td><td><span class="potential">${p.potential??"—"}</span></td><td class="money" title="${p.initial_value_eur==null?"Valor não confirmado":esc(fullMoney.format(p.initial_value_eur))}">${money(p.initial_value_eur)}</td><td><span class="confidence ${p.initial_value_eur==null?'low':''}">${p.initial_value_eur==null?'Pendente':`<a href="${esc(p.market_value_url)}" target="_blank" rel="noopener noreferrer">Transfermarkt</a>`}</span></td></tr>`).join('')}</tbody></table></div>`;
     $('pagination').innerHTML = isPlayers && pages>1 ? `<button data-page="${state.page-1}"${state.page===1?' disabled':''}>Anterior</button><span>Página ${state.page} de ${pages}</span><button data-page="${state.page+1}"${state.page===pages?' disabled':''}>Próxima</button>` : '';
   }
   function setView(view,team='') {
@@ -93,7 +94,7 @@
     const attrNames = {ritmo:'Ritmo',finalizacao:'Finalização',passe:'Passe',drible:'Drible',defesa:'Defesa',fisico:'Físico',reflexos:'Reflexos',posicionamento:'Posicionamento',manejo:'Manejo',reposicao:'Reposição'};
     const stats = [['Jogos',p.stats.appearances??0],['Gols',p.stats.totalGoals??0],['Assistências',p.stats.goalAssists??0]];
     if(p.position==='G'){stats[1]=['Defesas',p.stats.saves??0];stats[2]=['Gols sofridos',p.stats.goalsConceded??0];}
-    $('player-content').innerHTML = `<p class="eyebrow">FICHA DO JOGADOR · 2026</p><div class="player-header">${badge(p.overall)}<div><h2 id="player-title">${esc(p.name)}</h2><p>${esc(team?.name||'Clube a revisar')} · ${positionLabel[p.position]||esc(p.position)}</p></div></div><div class="player-summary"><div><span>Idade na base</span><strong>${p.age_at_import??'—'} anos</strong></div><div><span>Potencial estimado</span><strong>${p.potential} OVR</strong></div><div><span>Valor de jogo</span><strong>${money(p.initial_value_eur)}</strong></div></div><p>${esc(p.nationality||'Nacionalidade não informada')} · ${esc(fullMoney.format(p.initial_value_eur))}</p><h3>Atributos estimados</h3>${Object.entries(p.attributes).map(([key,value])=>`<div class="attribute"><span>${attrNames[key]||esc(key)}</span><div class="bar" aria-hidden="true"><i style="width:${Number(value)}%"></i></div><strong>${value}</strong></div>`).join('')}<h3>Estatísticas da fonte · temporada 2026</h3><div class="stat-grid">${stats.map(([label,value])=>`<div><span>${label}</span><strong>${number.format(value)}</strong></div>`).join('')}</div><p class="player-footnote">${p.rating_confidence==='low'?'Amostra baixa: menos de 10 jogos. As notas deste atleta exigem atenção especial.':'Estimativa baseada em regularidade e produção na liga; não substitui uma avaliação técnica.'}<br>Atributos e preço calculados para o jogo.<br><a href="https://www.espn.com/soccer/player/_/id/${encodeURIComponent(p.id.split(':')[1])}" target="_blank" rel="noopener noreferrer">Ver jogador na ESPN</a></p>`;
+    $('player-content').innerHTML = `<p class="eyebrow">FICHA DO JOGADOR · 2026</p><div class="player-header">${badge(p.overall)}<div><h2 id="player-title">${esc(p.name)}</h2><p>${esc(team?.name||'Clube a revisar')} · ${positionLabel[p.position]||esc(p.position)}</p></div></div><div class="player-summary"><div><span>Idade na base</span><strong>${p.age_at_import??'—'} anos</strong></div><div><span>Potencial estimado</span><strong>${p.potential==null?"Pendente":p.potential+" OVR"}</strong></div><div><span>Valor Transfermarkt</span><strong>${money(p.initial_value_eur)}</strong></div></div><p>${esc(p.nationality||'Nacionalidade não informada')} · ${p.initial_value_eur==null?"Valor de mercado não confirmado":esc(fullMoney.format(p.initial_value_eur))}</p><h3>Atributos estimados · modelo de mercado v2</h3>${p.overall==null?'<p>OVR, potencial e atributos pendentes até confirmar o valor de mercado deste jogador.</p>':''}${Object.entries(p.attributes).map(([key,value])=>`<div class="attribute"><span>${attrNames[key]||esc(key)}</span><div class="bar" aria-hidden="true"><i style="width:${Number(value)}%"></i></div><strong>${value}</strong></div>`).join('')}<h3>Estatísticas da fonte · temporada 2026</h3><div class="stat-grid">${stats.map(([label,value])=>`<div><span>${label}</span><strong>${number.format(value)}</strong></div>`).join('')}</div><p class="player-footnote">${p.initial_value_eur==null?'Sem correspondência e valor confirmados no Transfermarkt. O preço e a nota antigos foram removidos.':`Valor de mercado consultado no Transfermarkt em ${new Date(p.market_value_fetched_at_utc).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})}.<br><a href="${esc(p.market_value_url)}" target="_blank" rel="noopener noreferrer">Conferir valor no Transfermarkt</a><br>OVR e atributos são aproximações próprias a partir do valor de mercado, com ajuste por idade e posição; não são notas oficiais nem avaliação técnica.`}<br><a href="https://www.espn.com/soccer/player/_/id/${encodeURIComponent(p.id.split(':')[1])}" target="_blank" rel="noopener noreferrer">Ver jogador na ESPN</a></p>`;
     $('player-dialog').showModal();
   }
   document.addEventListener('click',e=>{

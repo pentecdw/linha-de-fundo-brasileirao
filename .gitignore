@@ -6,3 +6,6 @@ node_modules/
 Thumbs.db
 work/
 __pycache__/
+scripts/brasileirao_base.json
+scripts/espn_elencos_originais.json
+scripts/correspondencias.json
