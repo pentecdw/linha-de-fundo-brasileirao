@@ -33,7 +33,7 @@ assert rating(None,26,'M') is None
 assert rating(10000000,33,'G')>=rating(10000000,26,'G')
 html=(root/'index.html').read_text(encoding='utf-8')
 for path in re.findall(r'(?:src|href)="(assets/[^"#]+)"',html):
-    assert (root/path).is_file(),path
+    assert (root/path.split('?',1)[0]).is_file(),path
 ids=re.findall(r'\bid="([^"]+)"',html)
 assert len(ids)==len(set(ids)), 'IDs HTML duplicados'
 for id in re.findall(r"\$\('([^']+)'\)",(root/'assets/app.js').read_text(encoding='utf-8')):
