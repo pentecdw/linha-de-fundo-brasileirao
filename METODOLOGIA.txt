@@ -1,23 +1,11 @@
-BASE V2 — VALORES TRANSFERMARKT E OVERALL DE MERCADO
+BASE MUNDIAL V3 — 08/12/2026
 
-Consultas: 08/12/2026, tabelas públicas detalhadas dos 20 clubes no Transfermarkt, em euros. O snapshot assets/market-values.json preserva 682 registros da fonte, links e horários de consulta. Data da consulta não é a data de avaliação do Transfermarkt.
+22 ligas; 414 clubes; 12029 jogadores. Fonte de elencos e valores: Transfermarkt. 11470 valores confirmados; 559 pendentes; nenhum ID duplicado ou vínculo em conflito.
 
-A lista original ESPN tem 946 jogadores. Foram confirmados 600 valores; 346 ficam sem preço, overall, potencial ou atributos. Ausência de valor não equivale a zero. Preços do modelo simplificado v1 foram retirados.
+OVR próprio global = round(67 + 12*log10(valor_eur/1000000) + ajuste_etario), teto 40–95. Ajuste +0,6 por ano acima de 28 (30 goleiros), até +8; -0,4 por ano abaixo de 23, até -3. Valores e notas ausentes permanecem pendentes.
 
-Correspondências usam nome normalizado no mesmo clube, respeitando nascimento quando disponível. Apelidos diferentes exigem nascimento igual e compatibilidade de nome. Fora do clube são exigidos nome e nascimento exatos. Ambiguidades ficam pendentes. Nenhum jogador foi transferido ou removido do elenco ESPN nesta correção.
+Os atributos são perfis por posição, não habilidades diretamente observadas. Potencial é uma heurística por idade, com teto 97. O preço não é uma medição completa de habilidade. Não há notas FUTBIN importadas: coleta automatizada bloqueada por HTTP 403. Não usamos cartas especiais nem moedas UT como euros.
 
-TOTAL DO CLUBE
-O total nos cartões é o valor do elenco completo publicado pelo Transfermarkt. A lista ESPN pode incluir outros atletas, por isso não equivale à soma parcial dos valores associados. Totais publicados podem ser arredondados pelo Transfermarkt. A cobertura de valores confirmados aparece em cada clube.
+Edições: Europa e algumas outras ligas em 2026/27; calendários anuais em 2026. Um torneio/fase de primeira divisão por país sul-americano; Série B brasileira adicional. Temporadas e URLs são preservadas em assets/market-values.json. A base ESPN antiga foi substituída por elencos TM.
 
-OVERALL V2
-OVR = round(65 + 15*log10(valor_eur/1000000) + ajuste_etario), limitado a 45–90.
-Ajuste etário: +0,6 por ano acima de 28 (30 para goleiros), até +6; -0,4 por ano abaixo de 23, até -3. Com idade desconhecida, ajuste zero. Exemplo: 1 milhão => base 65; 10 milhões => base 80. As notas usam valores individuais, não o valor total do clube.
-Potencial: OVR + max(0,min(10,(27-idade)*1,1)), arredondado, teto 94. Se idade desconhecida, sem ganho.
-Atributos: perfis por posição centrados no novo OVR; ritmo ajustado por idade. Não são habilidades diretamente medidas.
-OVR dos 11: média dos 11 maiores OVRs confirmados, sem validar posições de uma escalação.
-
-LIMITES
-Valor de mercado é um indicador imperfeito de capacidade; inclui fatores como idade, potencial e contrato. OVR e atributos são próprios, não notas oficiais EA/Konami. Valores de mercado não são preços garantidos de venda, salários ou custos de contratação. Os dados são um retrato manual, sem atualização automática.
-
-SAVES
-O site ainda é um explorador. Ao implementar saves, copiar a base para cada universo independente e não sobrescrever suas transferências com atualizações da fonte. Guardar data e fonte de cada avaliação.
+Leia README.md para fórmulas, limites, fontes e atualização manual. Modo carreira disponível em carreira.html, com saves locais em IndexedDB, orçamento por temporada definido pelo administrador, transferências/leilões, escalações, competições e relatórios persistentes. Leia README.md para regras e limites do motor v1.
