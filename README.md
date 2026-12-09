@@ -85,7 +85,7 @@ O modo carreira é uma central do administrador, pensada para decisões combinad
 ## Modo carreira implementado
 
 - Múltiplos saves independentes em IndexedDB, com cópia própria dos jogadores e clubes, exportação e importação de backups JSON. Importação cria outro save e não sobrescreve o anterior. Cada gravação de save e metadados é uma transação; revisões impedem sobrescritas silenciosas entre abas.
-- O administrador informa a verba no início de cada temporada: definir novo saldo ou adicionar ao existente. O valor inicial é igual para todos; saldos podem ser editados individualmente e essas decisões são auditadas. Nenhum orçamento de produção é imposto pelo código.
+- O administrador informa a verba no início de cada temporada: definir novo saldo ou adicionar ao existente. A verba é igual para os clubes com manager e não é concedida à CPU; saldos podem ser editados individualmente e essas decisões são auditadas. Nenhum orçamento de produção é imposto pelo código.
 - Managers identificados pelo nome, clubes e jogadores editáveis; criação de clubes e atletas personalizados e edição de atributos, OVRs, potencial e valores dentro do save.
 - Escalações com 11 titulares, banco de até 7, seis formações, estilo, mentalidade e pressão; campo visual com retratos. Se uma transferência invalidar os titulares, o motor recompõe os 11. Reservas ficam registrados, mas ainda não ocorrem substituições durante o jogo.
 - Propostas e transferências com saldo validado, preço da base sugerido e preço final editável. Histórico guarda referência, valor pago, comprador, vendedor, temporada e observação do acordo. Alocação administrativa não movimenta dinheiro e é registrada separadamente.
@@ -100,7 +100,7 @@ O modo carreira é uma central do administrador, pensada para decisões combinad
 
 A força é a média dos 11 titulares, com penalidade de 8 por setor inadequado ou 18 para goleiro fora de posição. Jogadores sem nota usam OVR 50 por padrão, editável nas regras. Mando padrão +3; o administrador pode configurar de 0 a 10. Estilo, mentalidade e pressão aplicam ajustes pequenos de ataque/exposição e confrontos táticos. Gols usam sorteios Poisson, com médias esperadas limitadas a 0,2–4,5 por clube e semente persistida por partida. Gols esperados e estatísticas são saídas do modelo, não dados de partidas reais. Goleadores vêm dos titulares, ponderados por posição e OVR.
 
-Pontos corridos usam 3 por vitória, 1 por empate; desempate por pontos, saldo, gols e nome. Copas são em jogo único e a disputa de pênaltis simplificada é registrada como 5–4. O administrador controla quando avançar cada competição: não há calendário global com datas, congestionamento ou descanso. Atributos detalhados ficam nas fichas; o motor v1 calcula força pelo OVR, setor e táticas.
+Pontos corridos usam 3 por vitória, 1 por empate; desempate por pontos, saldo, gols e nome. Copas personalizadas são em jogo único; modelos brasileiros também têm eliminatórias de ida e volta, sem gol qualificado, e a disputa de pênaltis simplificada é registrada como 5–4. O administrador controla quando avançar cada competição: não há calendário global com datas, congestionamento ou descanso. Atributos detalhados ficam nas fichas; o motor v1 calcula força pelo OVR, setor e táticas.
 
 ### Persistência e limites
 
@@ -111,11 +111,39 @@ Esta é a primeira versão jogável para testes administrativos, não um simulad
 ### Testes do modo carreira
 
 ```sh
-node --test scripts/career.test.cjs
+node --test scripts/career.test.cjs scripts/brasil.test.cjs
 node --check assets/career-engine.js
 node --check assets/career.js
 ```
 
-23 testes cobrem orçamento obrigatório, dinheiro das transferências, invalidação de escalações após venda, propostas e leilões, confrontos, copas com quantidades pares/ímpares, persistência dos retratos, premiação única, temporada seguinte, clubes/atletas personalizados, correção de placares e validação de backups. O fluxo de criação do save, rodada com 10 partidas, relatório, leilão com preço final diferente da referência, escalação e recarga do navegador foi conferido pela interface.
+32 testes cobrem orçamento obrigatório, dinheiro das transferências, invalidação de escalações após venda, propostas e leilões, confrontos, copas com quantidades pares/ímpares, persistência dos retratos, premiação única, temporada seguinte, clubes/atletas personalizados, correção de placares e validação de backups. O fluxo de criação do save, rodada com 10 partidas, relatório, leilão com preço final diferente da referência, escalação e recarga do navegador foi conferido pela interface.
 
 Dados e marcas permanecem de seus respectivos titulares. O acesso público às fontes não comprova licença de redistribuição comercial; este repositório não atribui licença aberta aos dados de terceiros.
+
+
+## Atualização de navegação e competições — 09/12/2026
+
+Menu lateral recolhível e atalhos fixos no celular. Seleção em cascata por região, país e liga nos clubes, escalações, mercado e criação de competições. Valores visíveis e entradas monetárias usam euros em milhões: 100 = €100 milhões; 0,25 = €250 mil. O armazenamento continua em euros inteiros.
+
+Saves novos com pacote Brasil incluem Séries A/B, 27 estaduais, Copa do Brasil, Libertadores, Sul-Americana e Intercontinental anual: 33 competições em 2026. Mundial de 32 clubes aparece somente no ciclo 2025/2029/2033. Os clubes suplementares elevam a base da carreira a 652 clubes e 17.527 jogadores; o explorador mundial mantém as 22 ligas originais. Saves antigos preservam seu snapshot; para o pacote completo é necessário criar outro universo.
+
+A verba definida pelo administrador é liberada uma vez por temporada apenas aos clubes com manager. Ao cadastrar um manager, a opção de liberar a verba aparece na ficha. A simulação até a metade para na metade das rodadas previstas de cada competição; na Série A/B, rodada 19. Isso não representa uma data global do calendário. Relatórios ficam salvos.
+
+Modelos reproduzem entradas/fases da Copa do Brasil 2026 (126 clubes), Libertadores e Sul-Americana, incluindo transferências de eliminados e terceiros da Libertadores. O Intercontinental usa o campeão da Libertadores do save. Paulista e Carioca reproduzem seus formatos principais de 2026, sem torneios secundários ou rebaixamento. Os outros 25 estaduais usam participantes de referência e formato explicitamente adaptado: turno único, quatro classificados, semifinais e final em ida e volta. Amazonense tem lista de referência 2027.
+
+As classificações nacionais para edições futuras, acesso/rebaixamento, critérios detalhados de sorteio e mudanças anuais de regulamento ainda exigem revisão administrativa. A próxima temporada reutiliza as listas de referência; não é uma reprodução automática da classificação real nem da regra da Copa do Brasil de 2027. Campeões dos outros continentes no Intercontinental usam referência 2026. Mundial de 32 clubes reutiliza participantes de referência 2025.
+
+Alguns clubes suplementares têm elenco parcial. Somente clubes da CPU podem preencher vagas de simulação com a força padrão de jogador sem nota (50, editável); o relatório mostra quantas vagas foram aproximadas. Nenhum atleta real é inventado. Clubes com manager precisam de 11 jogadores cadastrados.
+
+Opções do save → Gerenciar / excluir saves move os selecionados para uma lixeira recuperável, com botão Restaurar. Não apaga automaticamente dados de outros dispositivos: saves pertencem ao navegador e à origem.
+
+Fontes dos modelos:
+
+- [CBF: Copa do Brasil 2026](https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2026_66989a5426.pdf)
+- [CONMEBOL: Libertadores 2026](https://cdn.conmebol.com/wp-content/uploads/2025/12/Manual-de-Clubes-CONMEBOL-Libertadores-2026-ESP.pdf)
+- [CONMEBOL: Sul-Americana 2026](https://cdn.conmebol.com/wp-content/uploads/2025/12/Manual-de-Clubes-CONMEBOL-Sudamericana-2026-ESP.pdf)
+- [FERJ: Carioca 2026](https://servicos.fferj.com.br/Noticias/View/23148)
+- [FPF: Paulista 2026](https://futebolpaulista.com.br/Repositorio/Competicao/Regulamento/1551/1551_639002025107690404.pdf)
+- [FIFA: Intercontinental 2026](https://inside.fifa.com/tournament-organisation/news/match-schedule-announced-ntercontinental-cup-qatar-2026)
+
+Participantes, fontes e notas de cada modelo estão também no aplicativo e em assets/brasil-presets.js. Os nove testes adicionais verificam concessão de verba, rodada 19, 27 estados, entradas/fases da Copa do Brasil, Paulista, Carioca, ligação Libertadores/Sul-Americana, Intercontinental e Mundial de 32 clubes.

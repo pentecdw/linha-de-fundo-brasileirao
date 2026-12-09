@@ -6,13 +6,13 @@
   const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const number = new Intl.NumberFormat('pt-BR');
   const fullMoney = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'EUR', maximumFractionDigits:0});
-  const money = value => value == null ? 'Não confirmado' : value >= 1e9 ? `€ ${(value / 1e9).toLocaleString('pt-BR', {maximumFractionDigits:2})} bi` : value >= 1e6 ? `€ ${(value / 1e6).toLocaleString('pt-BR', {maximumFractionDigits:2})} mi` : `€ ${(value / 1e3).toLocaleString('pt-BR', {maximumFractionDigits:0})} mil`;
+  const money = value => value==null?'Não confirmado':'€ '+(value/1e6).toLocaleString('pt-BR',{maximumFractionDigits:6})+' mi';
   const position = {G:'GOL', D:'DEF', M:'MEI', F:'ATA'};
   const positionLabel = {G:'Goleiro',D:'Defensor',M:'Meio-campista',F:'Atacante'};
   const colors = {'3458':'#e88989','7632':'#dce1d5','9967':'#81b8e5','6086':'#dce1d5','9318':'#8dd2a0','874':'#e3dfd0','3456':'#91c99c','2022':'#8baef0','819':'#ef8e86','3445':'#cda3b0','6273':'#8ac3e7','1936':'#ed9896','9169':'#dcce83','2029':'#99cda3','6079':'#e7b59e','4936':'#9baed9','2674':'#e3e4d7','2026':'#e5a49c','3454':'#e1dfd1','3457':'#e4938f'};
   const initials = {'3458':'CAP','7632':'CAM','9967':'BAH','6086':'BOT','9318':'CHA','874':'COR','3456':'CFC','2022':'CRU','819':'FLA','3445':'FLU','6273':'GRE','1936':'INT','9169':'MIR','2029':'PAL','6079':'RBB','4936':'REM','2674':'SAN','2026':'SAO','3454':'VAS','3457':'VIT'};
   const leagueMap = new Map(data.leagues.map(l=>[l.id,l]));
-  const leagueMatches = t => (!state.league || t.league_id===state.league) && (!state.region || leagueMap.get(t.league_id)?.region===state.region);
+  const leagueMatches = t => (!state.league || t.league_id===state.league) && (!state.region || leagueMap.get(t.league_id)?.region===state.region) && (!state.country || leagueMap.get(t.league_id)?.country===state.country);
   const teams = data.teams.map(t => {
     const squad = data.players.filter(p => p.source_team_ids.includes(t.id));
     const rated = squad.filter(p=>Number.isFinite(p.overall));
@@ -22,7 +22,7 @@
   });
   const teamMap = new Map(teams.map(t=>[t.id,t]));
   const playerMap = new Map(data.players.map(p=>[p.id,p]));
-  const state = {view:'clubes', query:'', team:'', position:'', sort:'overall', page:1, league:'', region:''};
+  const state = {view:'clubes', query:'', team:'', position:'', sort:'overall', page:1, league:'', region:'', country:''};
   const pageSize = 40;
   const badge = (ovr, label = '') => ovr == null ? '<span class="ovr low" aria-label="Overall pendente">—</span>' : `<span class="ovr ${ovr>=78?'high':ovr<68?'low':''}"${label?` aria-label="${esc(label)}"`:''}>${Math.round(ovr)}</span>`;
   const photo=p=>p.image_url?`<img class="scout-player-photo" src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`:'';
@@ -46,7 +46,8 @@
   function render() {
     const isPlayers = state.view === 'jogadores';
     const selectedLeague=leagueMap.get(state.league);
-    $('league-filter').innerHTML='<option value="">Todas as ligas</option>'+data.leagues.filter(l=>!state.region||l.region===state.region).map(l=>`<option value="${esc(l.id)}">${esc(l.country)} · ${esc(l.name)} (${esc(l.season)})</option>`).join('');
+    $('league-filter').innerHTML='<option value="">Todas as ligas</option>'+data.leagues.filter(l=>(!state.region||l.region===state.region)&&(!state.country||l.country===state.country)).map(l=>`<option value="${esc(l.id)}">${esc(l.country)} · ${esc(l.name)} (${esc(l.season)})</option>`).join('');
+    $('country-filter').innerHTML='<option value="">Escolha o país</option>'+[...new Set(data.leagues.filter(l=>l.region===state.region).map(l=>l.country))].map(v=>`<option${v===state.country?' selected':''}>${esc(v)}</option>`).join('');$('country-filter').disabled=!state.region;$('league-filter').disabled=!state.country;
     $('league-filter').value=state.league; $('region-filter').value=state.region;
     $('team-filter').innerHTML='<option value="">Todos os clubes</option>'+teams.filter(leagueMatches).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
     document.querySelectorAll('[data-view]').forEach(b=>{
@@ -63,7 +64,7 @@
     $('sort').innerHTML = choices.map(([value,label])=>`<option value="${value}"${state.sort===value?' selected':''}>${label}</option>`).join('');
     $('section-kicker').textContent = isPlayers ? 'OBSERVAÇÃO DE JOGADORES' : 'EXPLORE O FUTEBOL MUNDIAL';
     $('explorer-heading').textContent = isPlayers ? (teamMap.get(state.team)?.name || selectedLeague?.name || 'Todos os jogadores') : (selectedLeague?.name || 'Clubes pelo mundo');
-    $('clear-filters').hidden = !state.query && !state.team && !state.position && !state.league && !state.region && state.sort==='overall';
+    $('clear-filters').hidden = !state.query && !state.team && !state.position && !state.league && !state.region && !state.country && state.sort==='overall';
     let records;
     const query = normalize(state.query.trim());
     if (isPlayers) {
@@ -94,7 +95,7 @@
   }
   function setView(view,team='') {
     Object.assign(state,{view,team,query:'',position:'',sort:'overall',page:1});
-    if(team){state.league=teamMap.get(team)?.league_id||'';state.region='';}
+    if(team){state.league=teamMap.get(team)?.league_id||'';state.region=leagueMap.get(state.league)?.region||'';state.country=leagueMap.get(state.league)?.country||'';}
     history.replaceState(null,'',`#${view}${team?'/'+encodeURIComponent(team):''}`);
     render();
   }
@@ -120,7 +121,8 @@
   $('team-filter').addEventListener('change',e=>{state.team=e.target.value;state.page=1;history.replaceState(null,'',`#jogadores${state.team?'/'+encodeURIComponent(state.team):''}`);render();});
   $('position-filter').addEventListener('change',e=>{state.position=e.target.value;state.page=1;render();});
   $('league-filter').addEventListener('change',e=>{state.league=e.target.value;state.team='';state.page=1;render();});
-  $('region-filter').addEventListener('change',e=>{state.region=e.target.value;state.league='';state.team='';state.page=1;render();});
+  $('country-filter').addEventListener('change',e=>{state.country=e.target.value;state.league='';state.team='';state.page=1;render();});
+  $('region-filter').addEventListener('change',e=>{state.region=e.target.value;state.country='';state.league='';state.team='';state.page=1;render();});
   $('sort').addEventListener('change',e=>{state.sort=e.target.value;state.page=1;render();});
   $('clear-filters').addEventListener('click',reset);
   ['about-button','method-button'].forEach(id=>$(id).addEventListener('click',()=>$('about-dialog').showModal()));
@@ -130,7 +132,7 @@
     const [view,team] = location.hash.slice(1).split('/');
     if(['clubes','jogadores'].includes(view))state.view=view;
     try{const id=decodeURIComponent(team||'');state.team=state.view==='jogadores'&&teamMap.has(id)?id:'';}catch{state.team='';}
-    if(state.team){state.league=teamMap.get(state.team).league_id;state.region='';}
+    if(state.team){state.league=teamMap.get(state.team).league_id;state.region=leagueMap.get(state.league)?.region||'';state.country=leagueMap.get(state.league)?.country||'';}
     render();
   }
   window.addEventListener('hashchange',fromHash);

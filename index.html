@@ -6,15 +6,15 @@
   <meta name="description" content="Explore os elencos de 22 ligas do mundo, compare overalls próprios e valores do Transfermarkt em euros.">
   <title>Linha de Fundo — World Scout</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/style.css?v=4">
-  <script defer src="assets/data.js?v=4"></script><script defer src="assets/app.js?v=4"></script>
+  <link rel="stylesheet" href="assets/style.css?v=5">
+  <script defer src="assets/data.js?v=5"></script><script defer src="assets/app.js?v=5"></script>
 </head>
-<body>
+<body class="scout-app">
   <a class="skip" href="#main">Ir para o conteúdo</a>
   <aside class="sidebar">
     <a class="brand" href="#clubes" aria-label="Linha de Fundo, início"><span class="brand-mark">LF<span>●</span></span><span>LINHA<br>DE FUNDO</span></a>
     <div class="side-label">CENTRAL DE OBSERVAÇÃO</div>
-    <nav aria-label="Navegação principal"><button class="nav-button active" data-view="clubes"><span aria-hidden="true">▦</span> Visão dos clubes</button><button class="nav-button" data-view="jogadores"><span aria-hidden="true">◎</span> Todos os jogadores</button><a class="nav-button career-entry" href="carreira.html">◈ &nbsp; Modo carreira</a></nav>
+    <nav aria-label="Navegação principal"><button class="nav-button active" data-view="clubes"><span aria-hidden="true">▦</span> Clubes</button><button class="nav-button" data-view="jogadores"><span aria-hidden="true">◎</span> Jogadores</button><a class="nav-button career-entry" href="carreira.html">◈ &nbsp; Carreira</a></nav>
     <div class="side-season"><span class="season-dot"></span><div>BASE MUNDIAL DE CLUBES<small>Edições 2026 / 2026–27</small></div></div>
     <div class="side-bottom"><div class="mini-pitch" aria-hidden="true"><span></span></div><strong>O próximo capítulo<br>começa no elenco.</strong><p>Explore a base inicial do seu modo carreira.</p><button class="text-button" id="about-button">Sobre esta base</button></div>
   </aside>
@@ -26,7 +26,7 @@
       <div class="notice"><span aria-hidden="true">ⓘ</span><p><strong>Valores conferidos no Transfermarkt.</strong> Os OVRs são aproximações próprias. Elencos e valores vêm do Transfermarkt, com temporada e origem por liga. OVRs próprios usam a mesma escala mundial. Jogadores sem valor confirmado ficam pendentes.</p><button id="method-button">Ver critérios</button></div>
       <section class="explorer" aria-labelledby="explorer-heading">
         <div class="section-heading"><div><p class="eyebrow" id="section-kicker">EXPLORE O FUTEBOL MUNDIAL</p><h2 id="explorer-heading">Clubes pelo mundo</h2></div><div class="view-switch" role="group" aria-label="Visualização"><button data-view="clubes" class="active">Clubes</button><button data-view="jogadores">Jogadores</button></div></div>
-        <div class="league-filters"><label>Região<select id="region-filter"><option value="">Todas as regiões</option><option>Europa</option><option>América do Sul</option><option>América do Norte</option><option>Ásia</option></select></label><label>Liga e temporada<select id="league-filter"><option value="">Todas as ligas</option></select></label></div>
+        <div class="league-filters"><label>Região<select id="region-filter"><option value="">Todas as regiões</option><option>Europa</option><option>América do Sul</option><option>América do Norte</option><option>Ásia</option></select></label><label>País<select id="country-filter" disabled><option value="">Escolha o país</option></select></label><label>Liga e temporada<select id="league-filter" disabled><option value="">Todas as ligas</option></select></label></div>
         <div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar clube..." aria-label="Buscar clube ou jogador"></label><label id="team-filter-wrap" hidden><span class="sr-only">Clube</span><select id="team-filter"><option value="">Todos os clubes</option></select></label><label id="position-filter-wrap" hidden><span class="sr-only">Posição</span><select id="position-filter"><option value="">Todas as posições</option><option value="G">Goleiros</option><option value="D">Defensores</option><option value="M">Meio-campistas</option><option value="F">Atacantes</option></select></label><label><span class="sr-only">Ordenar</span><select id="sort"><option value="overall">Maior overall</option><option value="value">Maior valor</option><option value="name">Nome A–Z</option></select></label></div>
         <div class="result-line"><span id="result-count" role="status" aria-live="polite"></span><button id="clear-filters" class="text-button" hidden>Limpar filtros</button></div>
         <div id="club-detail" hidden></div><div id="results"></div><div id="pagination"></div>
